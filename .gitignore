@@ -1,0 +1,47 @@
+## Build output
+*/bin/
+*/obj/
+
+## User-specific files
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+## VS working folder
+*/.vs/
+
+## IIS Express settings
+*.vspscc
+*.vssscc
+
+## Publish profiles
+*.pubxml
+*.publish.xml
+*.pubxml.user
+
+## Local development settings
+*/Properties/launchSettings.json
+
+## Logs
+*.log
+
+##env
+*/.env
+*/*/.env
+
+#node modeules
+*/node_modules/
+*/*node_modeules/
+
+## React build output (served from wwwroot at runtime)
+Skipperu.backend/wwwroot/*
+!Skipperu.backend/wwwroot/.gitkeep
+
+## Test artifacts
+Skipperu.Tests/bin/
+Skipperu.Tests/obj/
+
+## Published executables (scripts/publish-backend.sh)
+artifacts/
+Skipperu.desktop/dist/
