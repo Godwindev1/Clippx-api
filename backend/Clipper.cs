@@ -192,26 +192,3 @@ class Clipper(IHttpClientFactory http) : BackgroundService
         return sb.ToString();
     }
 }
-
-static class Proc
-{
-    public static async Task<(int Code, string Stderr)> Run(string Executable, IEnumerable<string> args, CancellationToken ct)
-    {
-        var psi = new ProcessStartInfo(Executable) {
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            UseShellExecute = false,
-            CreateNoWindow = true // Prevents a console window from flashing
-        };
-        foreach (var a in args) psi.ArgumentList.Add(a);
-        using var p = Process.Start(psi) ?? throw new Exception("Could not start " + Executable);
-        var err = p.StandardError.ReadToEndAsync(ct);
-        var stdout = p.StandardOutput.ReadToEndAsync(ct);
-        using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        cts.CancelAfter(TimeSpan.FromMinutes(10));
-        try { await p.WaitForExitAsync(cts.Token); }
-        catch { try { p.Kill(true); } catch { } throw; }
-        await stdout;
-        return (p.ExitCode, await err);
-    }
-}
