@@ -2,6 +2,23 @@ using System.Diagnostics;
 
 static class Proc
 {
+    public static async Task<(int Code, string Stdout, string Stderr)> Capture(string executable, IEnumerable<string> args, CancellationToken ct)
+    {
+        var psi = new ProcessStartInfo(executable)
+        {
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            UseShellExecute = false,
+            CreateNoWindow = true
+        };
+        foreach (var arg in args) psi.ArgumentList.Add(arg);
+        using var process = Process.Start(psi) ?? throw new Exception("Could not start " + executable);
+        var stdout = process.StandardOutput.ReadToEndAsync(ct);
+        var stderr = process.StandardError.ReadToEndAsync(ct);
+        await process.WaitForExitAsync(ct);
+        return (process.ExitCode, await stdout, await stderr);
+    }
+
     public static async Task<(int Code, string Stderr)> Run(string executable, IEnumerable<string> args, CancellationToken ct)
     {
         var psi = new ProcessStartInfo(executable)

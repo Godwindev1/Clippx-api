@@ -8,6 +8,7 @@ using FastJobs;
 class Clipper(IHttpClientFactory http)
 {
     public static readonly string Dir = Path.Combine(Directory.GetCurrentDirectory(), "clips");
+    public static readonly string UploadDir = Path.Combine(Directory.GetCurrentDirectory(), "uploads");
     const int MaxSeconds = 300;
 
     public static ConcurrentDictionary<string, Job> Jobs { get; } = new();
@@ -35,7 +36,16 @@ class Clipper(IHttpClientFactory http)
 
     public string? Validate(ClipRequest r)
     {
-        if (!IsYouTube(r.Url)) return "Only YouTube URLs are allowed.";
+        if (!string.IsNullOrWhiteSpace(r.SourceId))
+        {
+            if (!Regex.IsMatch(r.SourceId, "^[a-f0-9]{12}$")) return "Invalid source id.";
+            if (!Directory.EnumerateFiles(UploadDir, r.SourceId + ".*").Any()) return "Uploaded source not found.";
+        }
+        else
+        {
+            if (Environment.GetEnvironmentVariable("ENABLE_YOUTUBE") != "true") return "YouTube links are disabled.";
+            if (!IsYouTube(r.Url)) return "Only YouTube URLs are allowed.";
+        }
         if (!TryTime(r.Start, out var s) || !TryTime(r.End, out var e)) return "Use times like 9:36 or 1:02:03.";
         if (e <= s) return "End must be after start.";
         if (e - s > MaxSeconds) return $"Max clip length is {MaxSeconds} seconds.";
@@ -66,7 +76,22 @@ class Clipper(IHttpClientFactory http)
         TryTime(job.Request.Start, out var s);
         TryTime(job.Request.End, out var e);
 
-        var args = new List<string>
+        if (!string.IsNullOrWhiteSpace(job.Request.SourceId))
+        {
+            var input = Directory.EnumerateFiles(UploadDir, job.Request.SourceId + ".*").FirstOrDefault();
+            if (input is null) throw new Exception("Uploaded source not found.");
+
+            var output = Path.Combine(Dir, job.Id + ".mp4");
+            var args = new List<string> { "-y", "-ss", Fmt(s), "-i", input, "-t", Fmt(e - s), "-c:v", "libx264", "-preset", "veryfast", "-c:a", "aac", "-movflags", "+faststart" };
+            if (job.Request.Vertical) args.AddRange(new[] { "-vf", "crop=ih*9/16:ih,scale=1080:1920" });
+            args.Add(output);
+            var (code, err) = await Proc.Run("ffmpeg", args, ct);
+            if (code != 0 || !File.Exists(output)) throw new Exception("ffmpeg failed: " + Tail(err));
+            job.Status = "done";
+            return;
+        }
+
+        var youtubeArgs = new List<string>
         {
             "--cookies-from-browser",
             "--no-playlist",
@@ -75,21 +100,21 @@ class Clipper(IHttpClientFactory http)
             "-f", "bv*[height<=720]+ba/b[height<=720]",
             "--merge-output-format", "mp4",
             "-o", Path.Combine(Dir, job.Id + ".%(ext)s"),
-            "--", job.Request.Url
+            "--", job.Request.Url ?? ""
         };
-        var (code, err) = await Proc.Run("yt-dlp", args, ct);
-        var output = Path.Combine(Dir, job.Id + ".mp4");
-        if (code != 0 || !File.Exists(output)) throw new Exception("yt-dlp failed: " + Tail(err));
+        var (youtubeCode, youtubeErr) = await Proc.Run("yt-dlp", youtubeArgs, ct);
+        var youtubeOutput = Path.Combine(Dir, job.Id + ".mp4");
+        if (youtubeCode != 0 || !File.Exists(youtubeOutput)) throw new Exception("yt-dlp failed: " + Tail(youtubeErr));
 
         if (job.Request.Vertical)
         {
             var tmp = Path.Combine(Dir, job.Id + ".v.mp4");
             var (c2, err2) = await Proc.Run("ffmpeg", new[]
             {
-                "-y", "-i", output, "-vf", "crop=ih*9/16:ih,scale=1080:1920", "-c:a", "copy", tmp
+                "-y", "-i", youtubeOutput, "-vf", "crop=ih*9/16:ih,scale=1080:1920", "-c:a", "copy", tmp
             }, ct);
             if (c2 != 0) throw new Exception("ffmpeg failed: " + Tail(err2));
-            File.Move(tmp, output, true);
+            File.Move(tmp, youtubeOutput, true);
         }
         job.Status = "done";
     }

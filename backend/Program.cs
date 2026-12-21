@@ -4,6 +4,11 @@ using FastJobs.Persistence;
 using Testcontainers.PostgreSql;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.WebHost.ConfigureKestrel(options =>
+{
+    var mb = int.TryParse(builder.Configuration["MAX_UPLOAD_MB"], out var parsed) && parsed > 0 ? parsed : 500;
+    options.Limits.MaxRequestBodySize = (long)mb * 1024 * 1024;
+});
 builder.Services.AddHttpClient();
 builder.Services.AddSingleton<Clipper>();
 builder.Services.AddFastJobsDashboard();
