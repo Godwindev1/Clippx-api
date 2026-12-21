@@ -54,14 +54,14 @@ static class Endpoints
                 return Results.BadRequest(new { error = "Invalid video file." });
             }
             return Results.Ok(new { id, durationSeconds = duration });
-        });
+        }).RequireRateLimiting("api");
         app.MapPost("/api/clips", async (ClipRequest req, Clipper c) =>
         {
             var err = c.Validate(req);
             return err is null
                 ? Results.Ok(new { id = await c.Enqueue(req) })
                 : Results.BadRequest(new { error = err });
-        });
+        }).RequireRateLimiting("api");
         app.MapGet("/api/jobs/{id}", (string id) =>
             Clipper.Jobs.TryGetValue(id, out var job) ? Results.Ok(job) : Results.NotFound());
         app.MapPost("/api/suggest", async (SuggestRequest req, Clipper c, CancellationToken ct) =>
@@ -76,7 +76,7 @@ static class Endpoints
             if (!Clipper.IsYouTube(req.Url)) return Results.BadRequest(new { error = "Only YouTube URLs are allowed." });
             try { return Results.Ok(await c.SuggestAsync(req.Url ?? "", ct)); }
             catch (Exception ex) { return Results.BadRequest(new { error = ex.Message }); }
-        });
+        }).RequireRateLimiting("api");
         app.MapGet("/files/{id}", (string id) =>
         {
             if (!Regex.IsMatch(id, "^[a-f0-9]{12}$")) return Results.NotFound();
