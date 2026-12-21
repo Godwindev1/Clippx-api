@@ -3,6 +3,8 @@
 **/obj/
 **/dist/
 
+**/nupkgs/
+
 ## User and local files
 .vs/
 .vscode/
