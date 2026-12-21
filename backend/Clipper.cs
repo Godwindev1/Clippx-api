@@ -1,16 +1,16 @@
 using System.Text;
 using System.Text.Json;
 using System.Collections.Concurrent;
-using System.Threading.Channels;
 using System.Diagnostics;
 using System.Text.RegularExpressions;
-class Clipper(IHttpClientFactory http) : BackgroundService
+using FastJobs;
+
+class Clipper(IHttpClientFactory http)
 {
     public static readonly string Dir = Path.Combine(Directory.GetCurrentDirectory(), "clips");
     const int MaxSeconds = 300;
 
-    public ConcurrentDictionary<string, Job> Jobs { get; } = new();
-    readonly Channel<string> queue = Channel.CreateUnbounded<string>();
+    public static ConcurrentDictionary<string, Job> Jobs { get; } = new();
 
     public static bool IsYouTube(string? url) =>
         Uri.TryCreate(url, UriKind.Absolute, out var u) && u.Scheme is "http" or "https" &&
@@ -42,26 +42,25 @@ class Clipper(IHttpClientFactory http) : BackgroundService
         return null;
     }
 
-    public string Enqueue(ClipRequest r)
+    public async Task<string> Enqueue(ClipRequest r)
     {
         var id = Guid.NewGuid().ToString("N")[..12];
         Jobs[id] = new Job { Id = id, Request = r };
-        queue.Writer.TryWrite(id);
+        await FastJobServer.EnqueueJob(() => RunClipSync(id)).Start();
         return id;
     }
 
-    protected override async Task ExecuteAsync(CancellationToken ct)
+    static void RunClipSync(string id) => RunClipAsync(id).GetAwaiter().GetResult();
+
+    public static async Task RunClipAsync(string id)
     {
         Directory.CreateDirectory(Dir);
-        await foreach (var id in queue.Reader.ReadAllAsync(ct))
-        {
-            var job = Jobs[id];
-            try { await RunAsync(job, ct); }
-            catch (Exception ex) { job.Status = "error"; job.Error = ex.Message; }
-        }
+        var job = Jobs[id];
+        try { await RunAsync(job, CancellationToken.None); }
+        catch (Exception ex) { job.Status = "error"; job.Error = ex.Message; }
     }
 
-    async Task RunAsync(Job job, CancellationToken ct)
+    static async Task RunAsync(Job job, CancellationToken ct)
     {
         job.Status = "running";
         TryTime(job.Request.Start, out var s);

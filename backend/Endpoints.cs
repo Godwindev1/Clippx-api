@@ -5,13 +5,15 @@ static class Endpoints
     public static void MapClipxEndpoints(this WebApplication app)
     {
         app.MapGet("/", () => Results.Content(Html.Page, "text/html"));
-        app.MapPost("/api/clips", (ClipRequest req, Clipper c) =>
+        app.MapPost("/api/clips", async (ClipRequest req, Clipper c) =>
         {
             var err = c.Validate(req);
-            return err is null ? Results.Ok(new { id = c.Enqueue(req) }) : Results.BadRequest(new { error = err });
+            return err is null
+                ? Results.Ok(new { id = await c.Enqueue(req) })
+                : Results.BadRequest(new { error = err });
         });
-        app.MapGet("/api/jobs/{id}", (string id, Clipper c) =>
-            c.Jobs.TryGetValue(id, out var job) ? Results.Ok(job) : Results.NotFound());
+        app.MapGet("/api/jobs/{id}", (string id) =>
+            Clipper.Jobs.TryGetValue(id, out var job) ? Results.Ok(job) : Results.NotFound());
         app.MapPost("/api/suggest", async (SuggestRequest req, Clipper c, CancellationToken ct) =>
         {
             if (!Clipper.IsYouTube(req.Url)) return Results.BadRequest(new { error = "Only YouTube URLs are allowed." });
