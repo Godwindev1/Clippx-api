@@ -1,0 +1,114 @@
+---
+import "../styles.css";
+const api = import.meta.env.PUBLIC_API_URL ?? "http://localhost:5131";
+---
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <meta name="description" content="Upload a video and create short clips." />
+    <title>Clipx</title>
+  </head>
+  <body>
+    <nav><strong>Clipx</strong><a id="jobs" target="_blank">Jobs</a></nav>
+    <main>
+      <h1>Turn long videos into short clips</h1>
+      <section id="tool">
+        <div id="tabs">
+          <button id="uploadTab" type="button">Upload</button>
+          <button id="youtubeTab" type="button" hidden>Paste YouTube link</button>
+        </div>
+        <div id="uploadPanel">
+          <input id="file" type="file" accept=".mp4,.mov,.mkv,.webm,video/*" />
+          <progress id="progress" value="0" max="100" hidden></progress>
+        </div>
+        <div id="youtubePanel" hidden><input id="url" type="url" placeholder="YouTube URL" /></div>
+        <div class="row">
+          <input id="start" value="0:00" placeholder="Start" />
+          <input id="end" value="0:10" placeholder="End" />
+          <label><input id="vertical" type="checkbox" /> 9:16</label>
+        </div>
+        <button id="suggest" type="button">Suggest clips</button>
+        <button id="clip" type="button">Clip</button>
+        <p id="status"></p>
+        <div id="suggestions"></div>
+        <video id="player" controls hidden></video>
+        <a id="download" hidden>Download clip</a>
+      </section>
+    </main>
+    <footer><a href="#terms">Terms</a> · <a href={import.meta.env.PUBLIC_GITHUB_REPO ?? "#"}>GitHub</a></footer>
+    <section id="terms"><h2>Terms</h2><ol><li>Use only content you own or are allowed to use.</li><li>Uploaded files and clips are deleted after about 60 minutes.</li></ol></section>
+    <script define:vars={{ api }}>
+      const $ = (id) => document.getElementById(id);
+      $("jobs").href = api + "/fastjobs";
+      let sourceId = "";
+      let youtubeMode = false;
+
+      fetch(api + "/api/config").then(r => r.json()).then(c => {
+        $("youtubeTab").hidden = !c.youtube;
+        window.maxUploadMb = c.maxUploadMb;
+      }).catch(() => {});
+
+      $("uploadTab").onclick = () => { youtubeMode = false; $("uploadPanel").hidden = false; $("youtubePanel").hidden = true; };
+      $("youtubeTab").onclick = () => { youtubeMode = true; $("uploadPanel").hidden = true; $("youtubePanel").hidden = false; };
+      $("file").onchange = async () => {
+        const file = $("file").files[0];
+        if (!file) return;
+        if (window.maxUploadMb && file.size > window.maxUploadMb * 1024 * 1024) { $("status").textContent = "File is too large."; return; }
+        const form = new FormData();
+        form.append("file", file);
+        $("progress").hidden = false;
+        const r = await fetch(api + "/api/uploads", { method: "POST", body: form });
+        const d = await r.json();
+        $("progress").hidden = true;
+        if (!r.ok) { $("status").textContent = d.error || "Upload failed."; return; }
+        sourceId = d.id;
+        $("status").textContent = "Uploaded.";
+      };
+
+      async function post(path, body) {
+        const r = await fetch(api + path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+        const d = await r.json();
+        if (!r.ok) throw new Error(d.error || "Request failed.");
+        return d;
+      }
+
+      $("suggest").onclick = async () => {
+        try {
+          const body = youtubeMode ? { url: $("url").value } : { sourceId };
+          const clips = await post("/api/suggest", body);
+          $("suggestions").replaceChildren();
+          for (const c of clips) {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.textContent = c.start + " - " + c.end + ": " + c.title;
+            button.onclick = () => { $("start").value = c.start; $("end").value = c.end; };
+            $("suggestions").append(button);
+          }
+          $("status").textContent = clips.length ? "Pick a suggestion." : "No suggestions.";
+        } catch (e) { $("status").textContent = e.message; }
+      };
+
+      async function poll(id) {
+        const j = await (await fetch(api + "/api/jobs/" + id)).json();
+        $("status").textContent = j.status + (j.error ? ": " + j.error : "");
+        if (j.status === "done") {
+          const url = api + "/files/" + id;
+          $("player").src = url; $("player").hidden = false;
+          $("download").href = url; $("download").download = "clip.mp4"; $("download").hidden = false;
+        } else if (j.status !== "error") setTimeout(() => poll(id), 1500);
+      }
+
+      $("clip").onclick = async () => {
+        try {
+          const body = youtubeMode
+            ? { url: $("url").value, start: $("start").value, end: $("end").value, vertical: $("vertical").checked }
+            : { sourceId, start: $("start").value, end: $("end").value, vertical: $("vertical").checked };
+          const d = await post("/api/clips", body);
+          $("status").textContent = "Queued.";
+          poll(d.id);
+        } catch (e) { $("status").textContent = e.message; }
+      };
+    </script>
+  </body>
+</html>
