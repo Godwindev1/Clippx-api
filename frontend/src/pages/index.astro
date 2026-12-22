@@ -1,114 +1,787 @@
 ---
 import "../styles.css";
 const api = import.meta.env.PUBLIC_API_URL ?? "http://localhost:5131";
+const repo = import.meta.env.PUBLIC_GITHUB_REPO ?? "#";
 ---
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width" />
-    <meta name="description" content="Upload a video and create short clips." />
-    <title>Clipx</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Clipx turns long videos into short, shareable clips. Upload a video or paste a YouTube link, pick a range, and export a clean MP4 in seconds." />
+    <meta name="theme-color" content="#070709" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>Clipx — Turn long videos into short clips</title>
   </head>
-  <body>
-    <nav><strong>Clipx</strong><a id="jobs" target="_blank">Jobs</a></nav>
+  <body id="top">
+    <header class="site-header">
+      <div class="nav-inner">
+        <a class="brand" href="#top" aria-label="Clipx home">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M8.5 5.5v13a1.5 1.5 0 0 0 2.3 1.3l10-6.5a1.5 1.5 0 0 0 0-2.6l-10-6.5a1.5 1.5 0 0 0-2.3 1.3Z" />
+            </svg>
+          </span>
+          <span class="brand-name">Clipx</span>
+        </a>
+        <nav class="nav-links" aria-label="Primary">
+          <a class="nav-link nav-link-accent" id="jobs" target="_blank" rel="noopener">
+            Jobs <span class="nav-arrow" aria-hidden="true">↗</span>
+          </a>
+          <a class="nav-link" href={repo}>GitHub</a>
+        </nav>
+      </div>
+    </header>
+
     <main>
-      <h1>Turn long videos into short clips</h1>
-      <section id="tool">
-        <div id="tabs">
-          <button id="uploadTab" type="button">Upload</button>
-          <button id="youtubeTab" type="button" hidden>Paste YouTube link</button>
+      <section class="hero">
+        <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span> AI-assisted video clipping</p>
+        <h1>Turn long videos into <span class="grad">short clips</span> worth sharing.</h1>
+        <p class="lead">
+          Upload a video or paste a YouTube link, dial in the exact seconds you want, and export a clean
+          MP4 — horizontal, or auto-cropped to vertical 9:16 for Shorts, Reels and TikTok.
+        </p>
+      </section>
+
+      <section id="tool" class="tool-shell reveal" aria-labelledby="tool-title">
+        <div class="tool-card">
+          <h2 id="tool-title" class="sr-only">Clip editor</h2>
+
+          <div class="step">
+            <div class="step-head">
+              <span class="step-num" aria-hidden="true">1</span>
+              <h3 class="step-title">Choose a source</h3>
+              <span class="step-hint" id="maxUploadHint">Up to 500 MB</span>
+            </div>
+
+            <div id="tabs" class="tabs" role="tablist" aria-label="Source type">
+              <button id="uploadTab" class="tab active" type="button" role="tab" aria-selected="true" aria-controls="uploadPanel">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="17 8 12 3 7 8" />
+                  <line x1="12" x2="12" y1="3" y2="15" />
+                </svg>
+                Upload file
+              </button>
+              <button id="youtubeTab" class="tab" type="button" role="tab" aria-selected="false" aria-controls="youtubePanel" hidden>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+                  <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+                </svg>
+                YouTube link
+              </button>
+            </div>
+            <div id="uploadPanel" role="tabpanel" aria-labelledby="uploadTab">
+              <label class="dropzone" id="dropzone">
+                <span class="dropzone-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                    <polyline points="17 8 12 3 7 8" />
+                    <line x1="12" x2="12" y1="3" y2="15" />
+                  </svg>
+                </span>
+                <span class="dropzone-title">Drop your video here, or <span class="accent-text">browse files</span></span>
+                <span class="dropzone-sub">MP4, MOV, MKV or WebM</span>
+                <input id="file" class="sr-only" type="file" accept=".mp4,.mov,.mkv,.webm,video/*" />
+              </label>
+
+              <div id="fileChip" class="file-chip" hidden>
+                <span class="file-chip-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5" />
+                    <rect x="2" y="6" width="14" height="12" rx="2" />
+                  </svg>
+                </span>
+                <span class="file-chip-text">
+                  <strong id="fileName">video.mp4</strong>
+                  <small id="fileMeta"></small>
+                </span>
+                <span id="fileBadge" class="file-badge">Ready</span>
+              </div>
+
+              <div id="progressWrap" class="progress-wrap" hidden>
+                <progress id="progress" value="0" max="100" aria-label="Upload progress"></progress>
+                <span id="progressLabel" class="progress-label">0%</span>
+              </div>
+            </div>
+
+            <div id="youtubePanel" role="tabpanel" aria-labelledby="youtubeTab" hidden>
+              <div class="input-shell">
+                <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+                  <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+                </svg>
+                <input id="url" type="url" placeholder="https://www.youtube.com/watch?v=…" aria-label="YouTube URL" autocomplete="off" spellcheck="false" />
+              </div>
+              <p class="panel-note">Only YouTube links are supported. AI suggestions need a video with English captions.</p>
+            </div>
+          </div>
+
+          <div class="step">
+            <div class="step-head">
+              <span class="step-num" aria-hidden="true">2</span>
+              <h3 class="step-title">Set the range</h3>
+              <span class="step-hint">Times like 9:36 or 1:02:03 · max 5 min</span>
+            </div>
+
+            <div class="range-grid">
+              <label class="time-field">
+                <span class="field-label">Start</span>
+                <input id="start" type="text" value="0:00" placeholder="0:00" autocomplete="off" spellcheck="false" />
+              </label>
+              <label class="time-field">
+                <span class="field-label">End</span>
+                <input id="end" type="text" value="0:10" placeholder="0:10" autocomplete="off" spellcheck="false" />
+              </label>
+              <label class="toggle">
+                <input id="vertical" class="sr-only" type="checkbox" />
+                <span class="switch" aria-hidden="true"></span>
+                <span class="toggle-text">
+                  <strong>9:16 vertical</strong>
+                  <small>Auto-crop to 1080×1920</small>
+                </span>
+              </label>
+            </div>
+
+            <p class="range-hint" id="rangeHint" data-state="ok">Clip length 0:10</p>
+          </div>
+
+          <div class="tool-foot">
+            <div class="actions">
+              <button id="suggest" class="btn btn-ghost" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z" />
+                  <path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15z" />
+                </svg>
+                <span>Suggest clips</span>
+                <span class="spinner" hidden aria-hidden="true"></span>
+              </button>
+              <button id="clip" class="btn btn-primary" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="6" cy="6" r="3" />
+                  <path d="M8.12 8.12 12 12" />
+                  <path d="M20 4 8.12 15.88" />
+                  <circle cx="6" cy="18" r="3" />
+                  <path d="M14.8 14.8 20 20" />
+                </svg>
+                <span>Create clip</span>
+                <span class="spinner" hidden aria-hidden="true"></span>
+              </button>
+            </div>
+
+            <p id="status" class="status" role="status" aria-live="polite" data-state="idle"></p>
+
+            <div id="suggestionsWrap" hidden>
+              <p class="suggestions-title">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z" />
+                  <path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15z" />
+                </svg>
+                Suggested highlights
+              </p>
+              <div id="suggestions" class="suggestions"></div>
+            </div>
+          </div>
+
+          <section id="result" class="result" hidden aria-label="Clip result">
+            <div class="step-head">
+              <span class="step-num" aria-hidden="true">3</span>
+              <h3 class="step-title">Your clip</h3>
+              <span class="step-hint" id="resultState">Rendering…</span>
+            </div>
+
+            <div id="resultLoading" class="render-box">
+              <span class="spinner" aria-hidden="true"></span>
+              <span>Rendering your clip — this usually takes a few seconds.</span>
+            </div>
+
+            <div id="resultReady" hidden>
+              <div class="player-wrap">
+                <video id="player" controls playsinline preload="metadata" hidden></video>
+              </div>
+              <div class="result-actions">
+                <a id="download" class="btn btn-primary" download="clip.mp4" hidden>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                    <polyline points="7 10 12 15 17 10" />
+                    <line x1="12" x2="12" y1="15" y2="3" />
+                  </svg>
+                  Download clip
+                </a>
+              </div>
+            </div>
+          </section>
         </div>
-        <div id="uploadPanel">
-          <input id="file" type="file" accept=".mp4,.mov,.mkv,.webm,video/*" />
-          <progress id="progress" value="0" max="100" hidden></progress>
-        </div>
-        <div id="youtubePanel" hidden><input id="url" type="url" placeholder="YouTube URL" /></div>
-        <div class="row">
-          <input id="start" value="0:00" placeholder="Start" />
-          <input id="end" value="0:10" placeholder="End" />
-          <label><input id="vertical" type="checkbox" /> 9:16</label>
-        </div>
-        <button id="suggest" type="button">Suggest clips</button>
-        <button id="clip" type="button">Clip</button>
-        <p id="status"></p>
-        <div id="suggestions"></div>
-        <video id="player" controls hidden></video>
-        <a id="download" hidden>Download clip</a>
+      </section>
+
+      <section class="features" aria-label="Why Clipx">
+        <article class="feature">
+          <span class="feature-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="6" cy="6" r="3" />
+              <path d="M8.12 8.12 12 12" />
+              <path d="M20 4 8.12 15.88" />
+              <circle cx="6" cy="18" r="3" />
+              <path d="M14.8 14.8 20 20" />
+            </svg>
+          </span>
+          <h3>Frame-accurate trims</h3>
+          <p>Type any start and end — 9:36 to 10:06, or 1:02:03 — and Clipx cuts exactly there.</p>
+        </article>
+        <article class="feature">
+          <span class="feature-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect width="12" height="20" x="6" y="2" rx="2" />
+              <path d="M12 18h.01" />
+            </svg>
+          </span>
+          <h3>Shorts-ready 9:16</h3>
+          <p>Flip one switch to auto-crop the clip to vertical 1080×1920 for Shorts, Reels and TikTok.</p>
+        </article>
+        <article class="feature">
+          <span class="feature-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z" />
+              <path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15z" />
+            </svg>
+          </span>
+          <h3>AI highlight picks</h3>
+          <p>Paste a YouTube link and get suggested ranges pulled from the video’s captions.</p>
+        </article>
+        <article class="feature">
+          <span class="feature-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" />
+            </svg>
+          </span>
+          <h3>Ephemeral by default</h3>
+          <p>No account needed. Uploads and clips are cleaned up automatically after about an hour.</p>
+        </article>
+      </section>
+
+      <section id="terms" class="terms">
+        <h2>Terms of use</h2>
+        <ol>
+          <li>Use only content you own or are allowed to use.</li>
+          <li>Uploaded files and clips are deleted after about 60 minutes.</li>
+        </ol>
       </section>
     </main>
-    <footer><a href="#terms">Terms</a> · <a href={import.meta.env.PUBLIC_GITHUB_REPO ?? "#"}>GitHub</a></footer>
-    <section id="terms"><h2>Terms</h2><ol><li>Use only content you own or are allowed to use.</li><li>Uploaded files and clips are deleted after about 60 minutes.</li></ol></section>
+
+    <footer class="site-footer">
+      <div class="footer-inner">
+        <div class="footer-brand">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M8.5 5.5v13a1.5 1.5 0 0 0 2.3 1.3l10-6.5a1.5 1.5 0 0 0 0-2.6l-10-6.5a1.5 1.5 0 0 0-2.3 1.3Z" />
+            </svg>
+          </span>
+          <span>Clipx</span>
+          <span class="footer-note">Long videos in, short clips out.</span>
+        </div>
+        <nav class="footer-links" aria-label="Footer">
+          <a href="#terms">Terms</a>
+          <a href={repo}>GitHub</a>
+          <a href="#top">Back to top ↑</a>
+        </nav>
+      </div>
+      <p class="footer-fine">Uploads and clips are removed automatically after about 60 minutes.</p>
+    </footer>
+
     <script define:vars={{ api }}>
       const $ = (id) => document.getElementById(id);
-      $("jobs").href = api + "/fastjobs";
+      const el = {
+        status: $("status"),
+        uploadTab: $("uploadTab"),
+        youtubeTab: $("youtubeTab"),
+        uploadPanel: $("uploadPanel"),
+        youtubePanel: $("youtubePanel"),
+        dropzone: $("dropzone"),
+        file: $("file"),
+        fileChip: $("fileChip"),
+        fileName: $("fileName"),
+        fileMeta: $("fileMeta"),
+        fileBadge: $("fileBadge"),
+        progressWrap: $("progressWrap"),
+        progress: $("progress"),
+        progressLabel: $("progressLabel"),
+        maxUploadHint: $("maxUploadHint"),
+        url: $("url"),
+        start: $("start"),
+        end: $("end"),
+        vertical: $("vertical"),
+        rangeHint: $("rangeHint"),
+        suggest: $("suggest"),
+        clip: $("clip"),
+        suggestionsWrap: $("suggestionsWrap"),
+        suggestions: $("suggestions"),
+        result: $("result"),
+        resultState: $("resultState"),
+        resultLoading: $("resultLoading"),
+        resultReady: $("resultReady"),
+        player: $("player"),
+        download: $("download"),
+      };
+
+      const MAX_CLIP_SECONDS = 300;
       let sourceId = "";
       let youtubeMode = false;
+      let uploading = false;
+      let suggesting = false;
+      let polling = false;
+      let pollTimer = null;
+      let maxUploadMb = 500;
+      let activeSuggestion = null;
 
-      fetch(api + "/api/config").then(r => r.json()).then(c => {
-        $("youtubeTab").hidden = !c.youtube;
-        window.maxUploadMb = c.maxUploadMb;
-      }).catch(() => {});
+      $("jobs").href = api + "/fastjobs";
 
-      $("uploadTab").onclick = () => { youtubeMode = false; $("uploadPanel").hidden = false; $("youtubePanel").hidden = true; };
-      $("youtubeTab").onclick = () => { youtubeMode = true; $("uploadPanel").hidden = true; $("youtubePanel").hidden = false; };
-      $("file").onchange = async () => {
-        const file = $("file").files[0];
+      function setStatus(message, state) {
+        el.status.textContent = message || "";
+        el.status.dataset.state = message ? (state || "info") : "idle";
+      }
+
+      function refreshButtons() {
+        el.suggest.disabled = uploading || suggesting;
+        el.clip.disabled = uploading || polling;
+        el.suggest.setAttribute("aria-busy", suggesting ? "true" : "false");
+        el.clip.setAttribute("aria-busy", polling ? "true" : "false");
+        const suggestSpinner = el.suggest.querySelector(".spinner");
+        if (suggestSpinner) suggestSpinner.hidden = !suggesting;
+        const clipSpinner = el.clip.querySelector(".spinner");
+        if (clipSpinner) clipSpinner.hidden = !polling;
+      }
+
+      function formatBytes(bytes) {
+        if (!Number.isFinite(bytes) || bytes <= 0) return "0 B";
+        const units = ["B", "KB", "MB", "GB"];
+        const index = Math.min(units.length - 1, Math.floor(Math.log(bytes) / Math.log(1024)));
+        const value = bytes / Math.pow(1024, index);
+        return (index === 0 ? value : value.toFixed(value >= 100 ? 0 : 1)) + " " + units[index];
+      }
+
+      function clock(seconds) {
+        const total = Math.max(0, Math.round(seconds));
+        const hours = Math.floor(total / 3600);
+        const minutes = Math.floor((total % 3600) / 60);
+        const secs = total % 60;
+        const mm = String(minutes).padStart(2, "0");
+        const ss = String(secs).padStart(2, "0");
+        return hours ? hours + ":" + mm + ":" + ss : minutes + ":" + ss;
+      }
+
+      function parseTime(value) {
+        const raw = (value || "").trim();
+        if (!raw) return null;
+        let total = 0;
+        for (const part of raw.split(":")) {
+          const trimmed = part.trim();
+          if (!trimmed) return null;
+          const amount = Number(trimmed);
+          if (!Number.isFinite(amount) || amount < 0) return null;
+          total = total * 60 + amount;
+        }
+        return total;
+      }
+
+      function isYouTubeUrl(value) {
+        try {
+          const url = new URL((value || "").trim());
+          const host = url.hostname.toLowerCase();
+          return (url.protocol === "http:" || url.protocol === "https:") &&
+            ["youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be"].includes(host);
+        } catch {
+          return false;
+        }
+      }
+
+      function updateRangeHint() {
+        const start = parseTime(el.start.value);
+        const end = parseTime(el.end.value);
+        if (start === null || end === null) {
+          el.rangeHint.textContent = "Use times like 9:36 or 1:02:03.";
+          el.rangeHint.dataset.state = "idle";
+          return;
+        }
+        const length = end - start;
+        if (length <= 0) {
+          el.rangeHint.textContent = "End must be after start.";
+          el.rangeHint.dataset.state = "bad";
+          return;
+        }
+        if (length > MAX_CLIP_SECONDS) {
+          el.rangeHint.textContent = "Max clip length is " + clock(MAX_CLIP_SECONDS) + ".";
+          el.rangeHint.dataset.state = "bad";
+          return;
+        }
+        el.rangeHint.textContent = "Clip length " + clock(length);
+        el.rangeHint.dataset.state = "ok";
+      }
+
+      function setFileChip(state, name, meta, badge) {
+        el.fileChip.hidden = false;
+        el.fileChip.dataset.state = state;
+        el.fileName.textContent = name;
+        el.fileMeta.textContent = meta;
+        el.fileBadge.textContent = badge;
+      }
+
+      function uploadFile(file) {
         if (!file) return;
-        if (window.maxUploadMb && file.size > window.maxUploadMb * 1024 * 1024) { $("status").textContent = "File is too large."; return; }
+        if (uploading) {
+          setStatus("Hold on — the previous upload is still running.", "info");
+          return;
+        }
+        if (file.size > maxUploadMb * 1024 * 1024) {
+          setStatus("That file is " + formatBytes(file.size) + ". The limit is " + maxUploadMb + " MB.", "error");
+          return;
+        }
+        if (!/\.(mp4|mov|mkv|webm)$/i.test(file.name)) {
+          setStatus("Unsupported file type. Use MP4, MOV, MKV or WebM.", "error");
+          return;
+        }
+
+        sourceId = "";
+        uploading = true;
+        refreshButtons();
+        setFileChip("busy", file.name, formatBytes(file.size) + " · uploading", "Uploading");
+        el.progressWrap.hidden = false;
+        el.progress.value = 0;
+        el.progressLabel.textContent = "0%";
+        setStatus("Uploading " + file.name + "…", "busy");
+
         const form = new FormData();
         form.append("file", file);
-        $("progress").hidden = false;
-        const r = await fetch(api + "/api/uploads", { method: "POST", body: form });
-        const d = await r.json();
-        $("progress").hidden = true;
-        if (!r.ok) { $("status").textContent = d.error || "Upload failed."; return; }
-        sourceId = d.id;
-        $("status").textContent = "Uploaded.";
-      };
+
+        const xhr = new XMLHttpRequest();
+        xhr.open("POST", api + "/api/uploads");
+        xhr.upload.addEventListener("progress", (event) => {
+          if (!event.lengthComputable) return;
+          const pct = Math.min(100, Math.round((event.loaded / event.total) * 100));
+          el.progress.value = pct;
+          el.progressLabel.textContent = pct + "%";
+        });
+        xhr.addEventListener("load", () => {
+          uploading = false;
+          refreshButtons();
+          el.progressWrap.hidden = true;
+          let data = {};
+          try { data = JSON.parse(xhr.responseText); } catch { data = {}; }
+          if (xhr.status < 200 || xhr.status >= 300) {
+            const fallback = xhr.status === 413
+              ? "The server rejected that file as too large."
+              : "Upload failed. Check that the API is running.";
+            setFileChip("error", file.name, formatBytes(file.size), "Failed");
+            setStatus(data.error || fallback, "error");
+            return;
+          }
+          sourceId = data.id || "";
+          const duration = typeof data.durationSeconds === "number" ? clock(data.durationSeconds) : "";
+          const meta = [formatBytes(file.size), duration ? duration + " long" : ""].filter(Boolean).join(" · ");
+          setFileChip("ready", file.name, meta, "Ready");
+          setStatus("Upload complete — set your start and end times, then create the clip.", "success");
+        });
+        xhr.addEventListener("error", () => {
+          uploading = false;
+          refreshButtons();
+          el.progressWrap.hidden = true;
+          setFileChip("error", file.name, formatBytes(file.size), "Failed");
+          setStatus("Upload failed — couldn't reach the API at " + api + ".", "error");
+        });
+        xhr.addEventListener("abort", () => {
+          uploading = false;
+          refreshButtons();
+          el.progressWrap.hidden = true;
+        });
+        xhr.send(form);
+      }
+
+      el.file.addEventListener("change", () => {
+        const file = el.file.files && el.file.files[0];
+        el.file.value = "";
+        if (file) uploadFile(file);
+      });
+
+      el.dropzone.addEventListener("dragenter", (event) => {
+        event.preventDefault();
+        el.dropzone.classList.add("dragover");
+      });
+      el.dropzone.addEventListener("dragover", (event) => {
+        event.preventDefault();
+        el.dropzone.classList.add("dragover");
+      });
+      el.dropzone.addEventListener("dragleave", (event) => {
+        if (event.relatedTarget && el.dropzone.contains(event.relatedTarget)) return;
+        el.dropzone.classList.remove("dragover");
+      });
+      el.dropzone.addEventListener("drop", (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        el.dropzone.classList.remove("dragover");
+        const file = event.dataTransfer && event.dataTransfer.files && event.dataTransfer.files[0];
+        if (file) uploadFile(file);
+      });
+      ["dragover", "drop"].forEach((name) => {
+        window.addEventListener(name, (event) => event.preventDefault());
+      });
+
+      function setMode(nextYoutubeMode) {
+        youtubeMode = nextYoutubeMode;
+        el.uploadTab.classList.toggle("active", !youtubeMode);
+        el.youtubeTab.classList.toggle("active", youtubeMode);
+        el.uploadTab.setAttribute("aria-selected", String(!youtubeMode));
+        el.youtubeTab.setAttribute("aria-selected", String(youtubeMode));
+        el.uploadPanel.hidden = youtubeMode;
+        el.youtubePanel.hidden = !youtubeMode;
+        setStatus("", "idle");
+      }
+      el.uploadTab.addEventListener("click", () => setMode(false));
+      el.youtubeTab.addEventListener("click", () => setMode(true));
+
+      fetch(api + "/api/config")
+        .then((response) => (response.ok ? response.json() : Promise.reject()))
+        .then((config) => {
+          el.youtubeTab.hidden = !config.youtube;
+          if (typeof config.maxUploadMb === "number" && config.maxUploadMb > 0) {
+            maxUploadMb = config.maxUploadMb;
+            el.maxUploadHint.textContent = "Up to " + config.maxUploadMb + " MB";
+          }
+        })
+        .catch(() => {});
 
       async function post(path, body) {
-        const r = await fetch(api + path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-        const d = await r.json();
-        if (!r.ok) throw new Error(d.error || "Request failed.");
-        return d;
-      }
-
-      $("suggest").onclick = async () => {
+        let response;
         try {
-          const body = youtubeMode ? { url: $("url").value } : { sourceId };
-          const clips = await post("/api/suggest", body);
-          $("suggestions").replaceChildren();
-          for (const c of clips) {
-            const button = document.createElement("button");
-            button.type = "button";
-            button.textContent = c.start + " - " + c.end + ": " + c.title;
-            button.onclick = () => { $("start").value = c.start; $("end").value = c.end; };
-            $("suggestions").append(button);
-          }
-          $("status").textContent = clips.length ? "Pick a suggestion." : "No suggestions.";
-        } catch (e) { $("status").textContent = e.message; }
-      };
-
-      async function poll(id) {
-        const j = await (await fetch(api + "/api/jobs/" + id)).json();
-        $("status").textContent = j.status + (j.error ? ": " + j.error : "");
-        if (j.status === "done") {
-          const url = api + "/files/" + id;
-          $("player").src = url; $("player").hidden = false;
-          $("download").href = url; $("download").download = "clip.mp4"; $("download").hidden = false;
-        } else if (j.status !== "error") setTimeout(() => poll(id), 1500);
+          response = await fetch(api + path, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body),
+          });
+        } catch {
+          throw new Error("Couldn't reach the API at " + api + ". Is the backend running?");
+        }
+        let data = {};
+        try { data = await response.json(); } catch { data = {}; }
+        if (!response.ok) throw new Error(data.error || "Request failed (" + response.status + ").");
+        return data;
       }
 
-      $("clip").onclick = async () => {
+      function clearSuggestions() {
+        el.suggestions.replaceChildren();
+        el.suggestionsWrap.hidden = true;
+        activeSuggestion = null;
+      }
+
+      function renderSuggestions(clips) {
+        el.suggestions.replaceChildren();
+        el.suggestionsWrap.hidden = clips.length === 0;
+        activeSuggestion = null;
+        clips.forEach((clip) => {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "suggestion";
+
+          const top = document.createElement("span");
+          top.className = "suggestion-top";
+          const title = document.createElement("strong");
+          title.textContent = clip.title || "Suggested clip";
+          const range = document.createElement("span");
+          range.className = "suggestion-range";
+          range.textContent = clip.start + " → " + clip.end;
+          top.append(title, range);
+          button.append(top);
+
+          if (clip.reason) {
+            const reason = document.createElement("span");
+            reason.className = "suggestion-reason";
+            reason.textContent = clip.reason;
+            button.append(reason);
+          }
+
+          button.addEventListener("click", () => {
+            el.start.value = clip.start;
+            el.end.value = clip.end;
+            updateRangeHint();
+            if (activeSuggestion) activeSuggestion.classList.remove("active");
+            activeSuggestion = button;
+            button.classList.add("active");
+            setStatus("Range set to " + clip.start + " → " + clip.end + ". Hit “Create clip” to export it.", "info");
+          });
+          el.suggestions.append(button);
+        });
+      }
+
+      el.suggest.addEventListener("click", async () => {
+        if (suggesting) return;
+        if (youtubeMode) {
+          if (!isYouTubeUrl(el.url.value)) {
+            setStatus("Paste a valid YouTube link first — for example https://www.youtube.com/watch?v=…", "error");
+            return;
+          }
+        } else if (!sourceId) {
+          setStatus("Upload a video first, then try suggestions again.", "error");
+          return;
+        }
+
+        suggesting = true;
+        refreshButtons();
+        clearSuggestions();
+        setStatus(youtubeMode ? "Reading captions and asking the AI for highlights…" : "Looking for highlights…", "busy");
+        try {
+          const clips = await post("/api/suggest", youtubeMode ? { url: el.url.value.trim() } : { sourceId });
+          const list = Array.isArray(clips) ? clips : [];
+          renderSuggestions(list);
+          if (!list.length) {
+            setStatus(
+              youtubeMode
+                ? "No usable suggestions came back — set the range manually."
+                : "AI suggestions work on YouTube links. Set the range above, or switch to the YouTube tab.",
+              "info"
+            );
+          } else {
+            setStatus("Found " + list.length + " suggestion" + (list.length === 1 ? "" : "s") + " — pick one to fill the range.", "success");
+          }
+        } catch (error) {
+          setStatus(error && error.message ? error.message : "Suggestions failed.", "error");
+        } finally {
+          suggesting = false;
+          refreshButtons();
+        }
+      });
+
+      function resetPlayer() {
+        el.player.pause();
+        el.player.removeAttribute("src");
+        el.player.load();
+        el.player.hidden = true;
+        el.download.hidden = true;
+        el.download.removeAttribute("href");
+      }
+
+      function showResultPending(vertical) {
+        el.result.hidden = false;
+        el.result.classList.toggle("vertical", !!vertical);
+        el.resultState.textContent = "Rendering…";
+        el.resultLoading.hidden = false;
+        el.resultReady.hidden = true;
+        resetPlayer();
+      }
+
+      function showResultReady(id) {
+        const url = api + "/files/" + id;
+        el.resultLoading.hidden = true;
+        el.resultReady.hidden = false;
+        el.resultState.textContent = "Ready";
+        el.player.src = url;
+        el.player.hidden = false;
+        el.player.load();
+        el.download.href = url;
+        el.download.setAttribute("download", "clip.mp4");
+        el.download.hidden = false;
+      }
+
+      function startPolling(id) {
+        if (pollTimer) clearTimeout(pollTimer);
+        pollTimer = null;
+        const tick = async () => {
+          pollTimer = null;
+          let job;
+          try {
+            const response = await fetch(api + "/api/jobs/" + id);
+            if (!response.ok) {
+              throw new Error(response.status === 404 ? "That job could not be found." : "Couldn't check the job status (" + response.status + ").");
+            }
+            job = await response.json();
+          } catch (error) {
+            polling = false;
+            refreshButtons();
+            el.result.hidden = true;
+            resetPlayer();
+            setStatus(error && error.message ? error.message : "Lost connection to the API.", "error");
+            return;
+          }
+
+          if (job.status === "done") {
+            polling = false;
+            refreshButtons();
+            showResultReady(id);
+            setStatus("Clip ready — preview it above or download the MP4.", "success");
+            return;
+          }
+          if (job.status === "error") {
+            polling = false;
+            refreshButtons();
+            el.result.hidden = true;
+            resetPlayer();
+            setStatus(job.error ? "Clipping failed: " + job.error : "Clipping failed.", "error");
+            return;
+          }
+          setStatus(job.status === "running" ? "Rendering your clip — hang tight…" : "Queued — waiting for a worker…", "busy");
+          pollTimer = setTimeout(tick, 1500);
+        };
+        tick();
+      }
+
+      el.clip.addEventListener("click", async () => {
+        if (polling) return;
+        if (youtubeMode) {
+          if (!isYouTubeUrl(el.url.value)) {
+            setStatus("Paste a valid YouTube link first — for example https://www.youtube.com/watch?v=…", "error");
+            return;
+          }
+        } else if (!sourceId) {
+          setStatus("Add a video first — upload a file above.", "error");
+          return;
+        }
+        const start = parseTime(el.start.value);
+        const end = parseTime(el.end.value);
+        if (start === null || end === null) {
+          setStatus("Use times like 9:36 or 1:02:03.", "error");
+          return;
+        }
+        if (end <= start) {
+          setStatus("End must be after start.", "error");
+          return;
+        }
+        if (end - start > MAX_CLIP_SECONDS) {
+          setStatus("Max clip length is " + clock(MAX_CLIP_SECONDS) + ".", "error");
+          return;
+        }
+
+        const vertical = el.vertical.checked;
+        const startText = el.start.value.trim();
+        const endText = el.end.value.trim();
+        polling = true;
+        refreshButtons();
+        showResultPending(vertical);
+        setStatus(youtubeMode ? "Queued — downloading and cutting your clip…" : "Queued — cutting your clip…", "busy");
         try {
           const body = youtubeMode
-            ? { url: $("url").value, start: $("start").value, end: $("end").value, vertical: $("vertical").checked }
-            : { sourceId, start: $("start").value, end: $("end").value, vertical: $("vertical").checked };
-          const d = await post("/api/clips", body);
-          $("status").textContent = "Queued.";
-          poll(d.id);
-        } catch (e) { $("status").textContent = e.message; }
-      };
+            ? { url: el.url.value.trim(), start: startText, end: endText, vertical }
+            : { sourceId, start: startText, end: endText, vertical };
+          const data = await post("/api/clips", body);
+          startPolling(data.id);
+        } catch (error) {
+          polling = false;
+          refreshButtons();
+          el.result.hidden = true;
+          resetPlayer();
+          setStatus(error && error.message ? error.message : "Couldn't queue the clip.", "error");
+        }
+      });
+
+      [el.url, el.start, el.end].forEach((input) => {
+        input.addEventListener("keydown", (event) => {
+          if (event.key === "Enter" && !event.isComposing) {
+            event.preventDefault();
+            el.clip.click();
+          }
+        });
+      });
+
+      el.start.addEventListener("input", updateRangeHint);
+      el.end.addEventListener("input", updateRangeHint);
+
+      refreshButtons();
+      updateRangeHint();
     </script>
   </body>
 </html>
